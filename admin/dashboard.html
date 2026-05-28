@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Dashboard - GEHU</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .data-table { width:100%; border-collapse:collapse; background:white; border-radius:8px; overflow:hidden; margin-top:15px; }
+        .data-table th { background:#4CAF50; color:white; padding:12px 15px; text-align:left; font-size:13px; }
+        .data-table td { padding:10px 15px; border-bottom:1px solid #eee; font-size:13px; }
+        .data-table tr:hover { background:#f1f8e9; }
+        .tab-btns { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+        .tab-btn { padding:10px 20px; background:white; border:2px solid #4CAF50; color:#4CAF50; border-radius:5px; cursor:pointer; font-weight:600; transition:all 0.2s; }
+        .tab-btn.active { background:#4CAF50; color:white; }
+        .tab-btn:hover { background:#4CAF50; color:white; }
+        .tab-content { display:none; }
+        .tab-content.active { display:block; }
+        .delete-btn { background:#e74c3c; color:white; border:none; padding:5px 12px; border-radius:4px; cursor:pointer; font-size:12px; }
+        .delete-btn:hover { background:#c0392b; }
+        .close-btn { background:#f39c12; color:white; border:none; padding:5px 12px; border-radius:4px; cursor:pointer; font-size:12px; }
+        .close-btn:hover { background:#e67e22; }
+        .open-btn { background:#27ae60; color:white; border:none; padding:5px 12px; border-radius:4px; cursor:pointer; font-size:12px; }
+        .open-btn:hover { background:#219a52; }
+        .expired { color: #e74c3c; font-weight: 600; }
+        .status-open { color: #27ae60; font-weight: 600; }
+        .status-closed { color: #e74c3c; font-weight: 600; }
+
+        /* PYQ Form */
+        .pyq-form { background:white; padding:25px; border-radius:8px; margin-bottom:20px; }
+        .pyq-form h3 { color:#4CAF50; margin-bottom:15px; }
+        .pyq-form label { display:block; font-weight:600; margin-bottom:5px; font-size:13px; color:#333; }
+        .pyq-form input, .pyq-form textarea { width:100%; padding:10px; border:1px solid #ddd; border-radius:5px; font-size:13px; box-sizing:border-box; margin-bottom:12px; }
+        .pyq-form textarea { resize:vertical; min-height:80px; }
+        .cat-block { background:#f1f8e9; border:1px solid #c8e6c9; border-radius:8px; padding:15px; margin-bottom:12px; position:relative; }
+        .cat-block h4 { color:#2E7D32; margin-bottom:8px; }
+        .remove-cat { position:absolute; top:10px; right:10px; background:#e74c3c; color:white; border:none; border-radius:50%; width:24px; height:24px; cursor:pointer; font-size:12px; }
+        .add-cat-btn { background:#e8f5e9; border:2px dashed #4CAF50; color:#4CAF50; padding:10px 20px; border-radius:5px; cursor:pointer; font-weight:600; width:100%; margin-bottom:15px; }
+        .add-cat-btn:hover { background:#c8e6c9; }
+        .pyq-card { background:white; border-radius:8px; padding:20px; margin-bottom:15px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+        .pyq-card h4 { color:#4CAF50; margin-bottom:10px; }
+        .pyq-card .cat-name { color:#2E7D32; font-weight:600; margin:10px 0 5px; }
+        .pyq-card .q-item { background:#f5f5f5; padding:8px 12px; border-radius:4px; margin-bottom:5px; font-size:13px; }
+        .pyq-card-actions { display:flex; gap:8px; margin-top:12px; }
+    </style>
+</head>
+
+<body>
+    <div class="layout">
+        <div class="sidebar">
+            <h3><i class="fas fa-user-shield"></i> Admin</h3>
+            <a href="dashboard.html" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="#" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+
+        <div class="main">
+            <h1>Admin Dashboard</h1>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <h2 id="totalStudents">-</h2>
+                    <p>Students</p>
+                </div>
+                <div class="stat-box">
+                    <h2 id="totalCompanies">-</h2>
+                    <p>Companies</p>
+                </div>
+                <div class="stat-box">
+                    <h2 id="totalPlaced">-</h2>
+                    <p>Placed</p>
+                </div>
+                <div class="stat-box">
+                    <h2 id="totalRecruiters">-</h2>
+                    <p>Recruiters</p>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="tab-btns">
+                <button class="tab-btn active" data-tab="students" onclick="switchTab('students', this)">
+                    <i class="fas fa-users"></i> Students
+                </button>
+                <button class="tab-btn" data-tab="companies" onclick="switchTab('companies', this)">
+                    <i class="fas fa-building"></i> Companies/Jobs
+                </button>
+                <button class="tab-btn" data-tab="applications" onclick="switchTab('applications', this)">
+                    <i class="fas fa-file-alt"></i> All Applications
+                </button>
+                <button class="tab-btn" data-tab="pyqs" onclick="switchTab('pyqs', this)">
+                    <i class="fas fa-book"></i> PYQs / Sample Papers
+                </button>
+            </div>
+
+            <!-- Students Tab -->
+            <div id="tab-students" class="tab-content active">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Roll No</th>
+                            <th>Branch</th>
+                            <th>CGPA</th>
+                            <th>Skills</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsList"></tbody>
+                </table>
+            </div>
+
+            <!-- Companies Tab -->
+            <div id="tab-companies" class="tab-content">
+                <div style="margin-bottom:15px; padding:12px; background:#fff3cd; border-radius:5px; font-size:13px; color:#856404;">
+                    <i class="fas fa-info-circle"></i> <strong>Tip:</strong> Close expired jobs so students don't see them. Remove permanently deletes the job and all its applications.
+                </div>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Company</th>
+                            <th>Role</th>
+                            <th>Package</th>
+                            <th>Location</th>
+                            <th>Deadline</th>
+                            <th>Status</th>
+                            <th>Apps</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="companiesList"></tbody>
+                </table>
+            </div>
+
+            <!-- Applications Tab -->
+            <div id="tab-applications" class="tab-content">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Email</th>
+                            <th>Company</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                            <th>Round</th>
+                            <th>Applied</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationsList"></tbody>
+                </table>
+            </div>
+
+            <!-- PYQs Tab -->
+            <div id="tab-pyqs" class="tab-content">
+                <div class="pyq-form">
+                    <h3><i class="fas fa-plus-circle"></i> Add PYQ / Sample Questions</h3>
+                    <form id="pyqForm">
+                        <label>Company Name</label>
+                        <input type="text" id="pyqCompany" placeholder="e.g., Google, Microsoft" required>
+
+                        <div id="categoriesContainer">
+                            <!-- Categories added dynamically -->
+                        </div>
+
+                        <button type="button" class="add-cat-btn" onclick="addCategory()">
+                            <i class="fas fa-plus"></i> Add Category (e.g., Aptitude, Technical, HR)
+                        </button>
+
+                        <button type="submit" class="btn" style="width:100%;">
+                            <i class="fas fa-save"></i> Save PYQ
+                        </button>
+                    </form>
+                </div>
+
+                <h3 style="color:#4CAF50; margin-bottom:15px;"><i class="fas fa-list"></i> All PYQs</h3>
+                <div id="pyqsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+    <script>
+        if (!checkAuth('admin')) { /* redirected */ }
+        else {
+            // Load dashboard stats
+            apiCall('/admin/dashboard').then(data => {
+                document.getElementById('totalStudents').textContent = data.totalStudents;
+                document.getElementById('totalCompanies').textContent = data.totalCompanies;
+                document.getElementById('totalPlaced').textContent = data.placed;
+                document.getElementById('totalRecruiters').textContent = data.totalRecruiters;
+            });
+
+            // Load students
+            apiCall('/admin/students').then(students => {
+                const tbody = document.getElementById('studentsList');
+                if (students.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#999; padding:30px;">No students registered yet</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = students.map(s => `
+                    <tr>
+                        <td>${s.fullName || '<em>Not set</em>'}</td>
+                        <td>${s.email}</td>
+                        <td>${s.rollNo || '-'}</td>
+                        <td>${s.branch || '-'}</td>
+                        <td>${s.cgpa || '-'}</td>
+                        <td>${s.skills || '-'}</td>
+                        <td><button class="delete-btn" onclick="deleteStudent(${s.id})"><i class="fas fa-trash"></i></button></td>
+                    </tr>
+                `).join('');
+            });
+
+            // Load companies
+            loadCompanies();
+
+            // Load applications
+            apiCall('/admin/applications').then(apps => {
+                const tbody = document.getElementById('applicationsList');
+                if (apps.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#999; padding:30px;">No applications yet</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = apps.map(a => {
+                    const badgeClass = a.status === 'selected' ? 'badge-success' :
+                        a.status === 'rejected' ? 'badge-danger' :
+                        a.status === 'shortlisted' ? 'badge-warning' : 'badge-pending';
+                    return `
+                    <tr>
+                        <td>${a.student_name || '-'}</td>
+                        <td>${a.student_email}</td>
+                        <td>${a.company_name}</td>
+                        <td>${a.job_role}</td>
+                        <td><span class="badge ${badgeClass}">${a.status.toUpperCase()}</span></td>
+                        <td>${a.current_round}</td>
+                        <td>${a.applied_date ? new Date(a.applied_date).toLocaleDateString() : '-'}</td>
+                    </tr>
+                `}).join('');
+            });
+
+            // Load PYQs
+            loadPYQs();
+
+            // Add first category by default
+            addCategory();
+
+            // PYQ Form submit
+            document.getElementById('pyqForm').onsubmit = async function(e) {
+                e.preventDefault();
+                const company = document.getElementById('pyqCompany').value.trim();
+                const categories = [];
+                const catBlocks = document.querySelectorAll('.cat-block');
+
+                catBlocks.forEach(block => {
+                    const catName = block.querySelector('.cat-name-input').value.trim();
+                    const questionsText = block.querySelector('.cat-questions-input').value.trim();
+                    if (catName && questionsText) {
+                        const questions = questionsText.split('\n').map(q => q.trim()).filter(q => q);
+                        categories.push({ name: catName, questions });
+                    }
+                });
+
+                if (!company || categories.length === 0) {
+                    showAlert('Enter company name and at least one category with questions', 'danger');
+                    return;
+                }
+
+                try {
+                    await apiCall('/admin/pyqs', 'POST', { company, categories });
+                    showAlert('PYQ added successfully!', 'success');
+                    this.reset();
+                    document.getElementById('categoriesContainer').innerHTML = '';
+                    addCategory();
+                    loadPYQs();
+                } catch(err) {
+                    showAlert(err.message, 'danger');
+                }
+            };
+        }
+
+        function switchTab(tabName, clickedBtn) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('tab-' + tabName).classList.add('active');
+            if (clickedBtn) {
+                clickedBtn.classList.add('active');
+            } else {
+                const btn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+                if (btn) btn.classList.add('active');
+            }
+        }
+
+        async function deleteStudent(id) {
+            if (!confirm('Are you sure you want to remove this student?')) return;
+            try {
+                await apiCall(`/admin/students/${id}`, 'DELETE');
+                showAlert('Student removed', 'success');
+                location.reload();
+            } catch (err) {
+                showAlert(err.message, 'danger');
+            }
+        }
+
+        // =============================================
+        // COMPANY / JOB MANAGEMENT
+        // =============================================
+
+        async function loadCompanies() {
+            try {
+                const companies = await apiCall('/admin/companies');
+                const tbody = document.getElementById('companiesList');
+                if (companies.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#999; padding:30px;">No companies yet</td></tr>';
+                    return;
+                }
+                const today = new Date().toISOString().split('T')[0];
+                tbody.innerHTML = companies.map(c => {
+                    const isExpired = c.deadline && c.deadline < today;
+                    const deadlineClass = isExpired ? 'expired' : '';
+                    const statusClass = c.status === 'open' ? 'status-open' : 'status-closed';
+                    const statusText = c.status === 'open' ? 'OPEN' : 'CLOSED';
+
+                    let actionBtns = '';
+                    if (c.status === 'open') {
+                        actionBtns += `<button class="close-btn" onclick="closeJob(${c.id})" title="Close - students won't see this"><i class="fas fa-ban"></i> Close</button> `;
+                    } else {
+                        actionBtns += `<button class="open-btn" onclick="openJob(${c.id})" title="Reopen this job"><i class="fas fa-redo"></i> Open</button> `;
+                    }
+                    actionBtns += `<button class="delete-btn" onclick="removeJob(${c.id})" title="Remove permanently"><i class="fas fa-trash"></i></button>`;
+
+                    return `
+                    <tr>
+                        <td><strong>${c.company_name}</strong></td>
+                        <td>${c.role}</td>
+                        <td>${c.package}</td>
+                        <td>${c.location}</td>
+                        <td class="${deadlineClass}">${c.deadline}${isExpired ? ' <i class="fas fa-exclamation-triangle"></i>' : ''}</td>
+                        <td><span class="${statusClass}">${statusText}</span></td>
+                        <td>${c.app_count || 0}</td>
+                        <td>${actionBtns}</td>
+                    </tr>`;
+                }).join('');
+            } catch(err) {
+                showAlert(err.message, 'danger');
+            }
+        }
+
+        async function closeJob(jobId) {
+            if (!confirm('Close this job? Students will no longer see it.')) return;
+            try {
+                await apiCall(`/admin/jobs/${jobId}/close`, 'PUT');
+                showAlert('Job closed', 'success');
+                loadCompanies();
+            } catch(err) {
+                showAlert(err.message, 'danger');
+            }
+        }
+
+        async function openJob(jobId) {
+            try {
+                await apiCall(`/admin/jobs/${jobId}/open`, 'PUT');
+                showAlert('Job reopened', 'success');
+                loadCompanies();
+            } catch(err) {
+                showAlert(err.message, 'danger');
+            }
+        }
+
+        async function removeJob(jobId) {
+            if (!confirm('Permanently remove this job and ALL its applications? This cannot be undone.')) return;
+            try {
+                await apiCall(`/admin/jobs/${jobId}`, 'DELETE');
+                showAlert('Job removed permanently', 'success');
+                loadCompanies();
+                // Refresh stats
+                apiCall('/admin/dashboard').then(data => {
+                    document.getElementById('totalCompanies').textContent = data.totalCompanies;
+                });
+            } catch(err) {
+                showAlert(err.message, 'danger');
+            }
+        }
+
+        // =============================================
+        // PYQ MANAGEMENT
+        // =============================================
+
+        let catCounter = 0;
+
+        function addCategory() {
+            catCounter++;
+            const container = document.getElementById('categoriesContainer');
+            const div = document.createElement('div');
+            div.className = 'cat-block';
+            div.id = 'cat-' + catCounter;
+            div.innerHTML = `
+                <button type="button" class="remove-cat" onclick="this.parentElement.remove()">✕</button>
+                <h4>Category</h4>
+                <label>Category Name</label>
+                <input type="text" class="cat-name-input" placeholder="e.g., Aptitude, Technical, HR, Coding" style="margin-bottom:8px;">
+                <label>Questions (one per line)</label>
+                <textarea class="cat-questions-input" placeholder="Enter each question on a new line...&#10;e.g., What is polymorphism?&#10;Design a URL shortener&#10;Find maximum subarray sum"></textarea>
+            `;
+            container.appendChild(div);
+        }
+
+        async function loadPYQs() {
+            try {
+                const pyqs = await apiCall('/admin/pyqs');
+                const container = document.getElementById('pyqsList');
+                if (pyqs.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; color:#999; padding:30px; background:white; border-radius:8px;">No PYQs added yet. Add some above!</div>';
+                    return;
+                }
+                container.innerHTML = pyqs.map(p => {
+                    let catHtml = '';
+                    p.categories.forEach(cat => {
+                        catHtml += `<div class="cat-name">${cat.name}</div>`;
+                        cat.questions.forEach((q, i) => {
+                            catHtml += `<div class="q-item"><strong>Q${i+1}:</strong> ${q}</div>`;
+                        });
+                    });
+                    return `
+                    <div class="pyq-card">
+                        <h4><i class="fas fa-building"></i> ${p.company}</h4>
+                        <div style="font-size:12px; color:#999; margin-bottom:8px;">Uploaded by: ${p.uploader_email || 'Admin'}</div>
+                        ${catHtml}
+                        <div class="pyq-card-actions">
+                            <button class="delete-btn" onclick="deletePYQ(${p.id})"><i class="fas fa-trash"></i> Delete</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch(err) {
+                showAlert(err.message, 'danger');
+            }
+        }
+
+        async function deletePYQ(id) {
+            if (!confirm('Delete this PYQ?')) return;
+            try {
+                await apiCall(`/admin/pyqs/${id}`, 'DELETE');
+                showAlert('PYQ deleted', 'success');
+                loadPYQs();
+            } catch(err) {
+                showAlert(err.message, 'danger');
+            }
+        }
+    </script>
+</body>
+
+</html>
